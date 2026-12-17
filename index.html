@@ -165,7 +165,7 @@ function opciones(lista, sel) { return '<option value=""></option>' + lista.map(
 function cerrar() { abierto = null; F = null; $('det').style.display = 'none'; }
 function detalle(it, mantener) {
   abierto = it.id; $('detTit').textContent = it.id + ' · ' + it.oc;
-  if (!mantener || !F || F.id !== it.id) F = { id: it.id, modo: '', cantRec: Number(it.cant) || 0, ck: ['Sí', 'Sí', 'Sí', 'Sí', 'Sí'], tipo: 'OBS', obs: '', fecha: hoyLocal(), hora: horaLocal(), fact: it.fact || '', courier: it.courier || '', bultos: it.bultos || '', ubic: it.ubic || '' };
+  if (!mantener || !F || F.id !== it.id) F = { id: it.id, modo: '', cantRec: Number(it.cant) || 0, ck: ['Sí', 'Sí', 'Sí', 'Sí', 'Sí'], tipo: 'OBS', obs: '', fecha: hoyLocal(), hora: horaLocal(), cajas: '', fact: it.fact || '', courier: it.courier || '', bultos: it.bultos || '', ubic: it.ubic || '' };
   var h = '<div class="caja"><div class="gran"><span>' + esc(it.cant) + ' ×</span> ' + nombreProd(it) + '</div><div class="para">' + (it.cli ? 'Para <b>' + esc(it.cli) + '</b>' : 'Sin cliente asociado') + '</div><dl>' +
     fila('Cliente', it.cli) + fila('N° OP', it.op) + fila('Proveedor', it.prov) + fila('Destino', it.destino) + fila('Fecha de compra', it.fcompra || '—') +
     fila('Llegada', it.llegada ? it.llegada + (it.alerta && !it.recibida ? ' · ' + it.alerta : '') : 'Sin fecha') + fila('Estado', it.estado) + '</dl></div>';
@@ -185,7 +185,8 @@ function fila(a, b) { return b ? '<dt>' + a + '</dt><dd>' + esc(b) + '</dd>' : '
 function formRecepcion(it) {
   var h = '<div class="caja"><label class="t" style="margin-top:0">¿Cuándo llegó?</label><div class="dos"><div><input type="date" id="fFecha" max="' + hoyLocal() + '" value="' + esc(F.fecha) + '"></div><div><input type="time" id="fHora" value="' + esc(F.hora) + '"></div></div>' +
     '<label class="t">Datos del despacho (opcional)</label><div class="dos"><div><input type="text" id="fFact" placeholder="N° factura o guía" value="' + esc(F.fact) + '"></div><div><input type="number" inputmode="numeric" id="fBultos" placeholder="Bultos" value="' + esc(F.bultos) + '"></div></div>' +
-    '<label class="t">Courier o transporte</label><select id="fCourier">' + opciones(D.couriers, F.courier) + '</select></div>';
+    '<label class="t">Courier o transporte</label><select id="fCourier">' + opciones(D.couriers, F.courier) + '</select>' +
+    '<div class="ck" style="margin-top:10px;border-bottom:0"><span>¿Los bultos (cajas) se reutilizan?</span><span class="sino"><button class="si ' + (F.cajas === 'Sí' ? 'on' : '') + '" data-cajas="Sí">Sí</button><button class="no ' + (F.cajas === 'No' ? 'on' : '') + '" data-cajas="No">No</button></span></div></div>';
   if (F.modo !== 'prob') return h + '<div class="caja"><button class="btn" data-a="ok">✔ Llegó todo bien</button><button class="btn sec" data-a="prob">Llegó con diferencias o problemas</button></div>';
   h += '<div class="caja"><label class="t" style="margin-top:0">Cantidad recibida (pedido: ' + esc(it.cant) + ')</label><div class="paso"><button data-a="menos">−</button><input type="number" inputmode="numeric" id="fCant" value="' + esc(F.cantRec) + '"><button data-a="mas">+</button></div>' +
     '<label class="t">Revisión</label>' + CK.map(function (t, i) { return '<div class="ck"><span>' + t + '</span><span class="sino"><button class="si ' + (F.ck[i] === 'Sí' ? 'on' : '') + '" data-ck="' + i + '" data-v="Sí">Sí</button><button class="no ' + (F.ck[i] === 'No' ? 'on' : '') + '" data-ck="' + i + '" data-v="No">No</button></span></div>'; }).join('') + '</div>';
@@ -198,7 +199,7 @@ function formRecepcion(it) {
 }
 function hechoRecepcion(it) {
   var h = '<div class="caja"><label class="t" style="margin-top:0">Recepción</label><dl style="margin-top:0">' + fila('Recibido', it.frec + (it.hrec ? ' ' + it.hrec : '')) + fila('Por', it.recpor || '—') + fila('Cantidad', (it.cantrec === '' ? '—' : it.cantrec) + ' de ' + it.cant) +
-    fila('Factura / guía', it.fact) + fila('Courier', it.courier) + fila('Bultos', it.bultos) + fila('Revisión', it.resultado) + fila('No conformidad', it.nc) + fila('Entrega a taller', it.ftaller ? it.ftaller + (it.recibeTaller ? ' · recibe ' + it.recibeTaller : '') : '') + '</dl>';
+    fila('Factura / guía', it.fact) + fila('Courier', it.courier) + fila('Bultos', it.bultos) + fila('Cajas se reutilizan', it.cajas) + fila('Revisión', it.resultado) + fila('No conformidad', it.nc) + fila('Entrega a taller', it.ftaller ? it.ftaller + (it.recibeTaller ? ' · recibe ' + it.recibeTaller : '') : '') + '</dl>';
   var malos = []; it.ck.forEach(function (v, i) { if (v === 'No') malos.push(CK[i]); });
   if (malos.length) h += '<div class="nota" style="margin:12px 0 0">Con "No": ' + esc(malos.join(' · ')) + '</div>';
   h += '</div><div class="caja">';
@@ -217,7 +218,7 @@ function confirmar(texto, boton, clase, alSi) {
 }
 function enviarRecepcion(it, tipo) {
   leerForm();
-  servidor('appRecibir', { id: it.id, tipo: tipo, cantRec: tipo === 'OK' ? '' : F.cantRec, ck: tipo === 'OK' ? null : F.ck, obs: tipo === 'OK' ? '' : F.obs, ubic: tipo === 'OK' ? '' : F.ubic, fecha: F.fecha, hora: F.hora, fact: F.fact, courier: F.courier, bultos: F.bultos }, 'Registrando…', function () { F = null; var x = buscarItem(it.id); if (x) detalle(x); });
+  servidor('appRecibir', { id: it.id, tipo: tipo, cantRec: tipo === 'OK' ? '' : F.cantRec, ck: tipo === 'OK' ? null : F.ck, obs: tipo === 'OK' ? '' : F.obs, ubic: tipo === 'OK' ? '' : F.ubic, fecha: F.fecha, hora: F.hora, cajas: F.cajas, fact: F.fact, courier: F.courier, bultos: F.bultos }, 'Registrando…', function () { F = null; var x = buscarItem(it.id); if (x) detalle(x); });
 }
 document.addEventListener('click', function (ev) {
   var t = ev.target.closest('button'); if (!t) return;
@@ -225,6 +226,7 @@ document.addEventListener('click', function (ev) {
   if (t.dataset.id) { var it0 = buscarItem(t.dataset.id); if (it0) detalle(it0); return; }
   var it = abierto ? buscarItem(abierto) : null; if (!it) return;
   if (t.dataset.ck !== undefined) { leerForm(); F.ck[Number(t.dataset.ck)] = t.dataset.v; detalle(it, true); return; }
+  if (t.dataset.cajas) { leerForm(); F.cajas = F.cajas === t.dataset.cajas ? '' : t.dataset.cajas; detalle(it, true); return; }
   if (t.dataset.tipo) { leerForm(); F.tipo = t.dataset.tipo; detalle(it, true); return; }
   var a = t.dataset.a; if (!a) return;
   if (a === 'prob') { leerForm(); F.modo = 'prob'; detalle(it, true); }
