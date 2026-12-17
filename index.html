@@ -50,7 +50,7 @@
   dl { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:12px 0 0; font-size:14.5px; }
   dt { color:var(--gris); } dd { margin:0; font-weight:500; }
   label.t { display:block; font-size:13px; color:var(--gris); margin:12px 0 5px; font-weight:600; }
-  input[type=text], input[type=number], select, textarea { width:100%; border:1px solid var(--borde); border-radius:10px; padding:11px 12px; font:inherit; background:#fff; color:var(--texto); }
+  input[type=text], input[type=number], input[type=date], input[type=time], select, textarea { width:100%; border:1px solid var(--borde); border-radius:10px; padding:11px 12px; font:inherit; background:#fff; color:var(--texto); }
   textarea { min-height:84px; resize:vertical; }
   .dos { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .btn { width:100%; min-height:54px; border:0; border-radius:12px; font:inherit; font-weight:700; font-size:16.5px; color:#fff; background:var(--verde2); margin-top:10px; }
@@ -163,7 +163,7 @@ function opciones(lista, sel) { return '<option value=""></option>' + lista.map(
 function cerrar() { abierto = null; F = null; $('det').style.display = 'none'; }
 function detalle(it, mantener) {
   abierto = it.id; $('detTit').textContent = it.id + ' · ' + it.oc;
-  if (!mantener || !F || F.id !== it.id) F = { id: it.id, modo: '', cantRec: Number(it.cant) || 0, ck: ['Sí', 'Sí', 'Sí', 'Sí', 'Sí'], tipo: 'OBS', obs: '', fact: it.fact || '', courier: it.courier || '', bultos: it.bultos || '', ubic: it.ubic || '' };
+  if (!mantener || !F || F.id !== it.id) F = { id: it.id, modo: '', cantRec: Number(it.cant) || 0, ck: ['Sí', 'Sí', 'Sí', 'Sí', 'Sí'], tipo: 'OBS', obs: '', fecha: hoyLocal(), hora: horaLocal(), fact: it.fact || '', courier: it.courier || '', bultos: it.bultos || '', ubic: it.ubic || '' };
   var h = '<div class="caja"><div class="gran"><span>' + esc(it.cant) + ' ×</span> ' + nombreProd(it) + '</div><dl>' +
     fila('Proveedor', it.prov) + fila('Venta', (it.op || '') + (it.cli ? ' · ' + it.cli : '')) + fila('Destino', it.destino) + fila('Fecha de compra', it.fcompra || '—') +
     fila('Llegada', it.llegada ? it.llegada + (it.alerta && !it.recibida ? ' · ' + it.alerta : '') : 'Sin fecha') + fila('Estado', it.estado) + '</dl></div>';
@@ -176,9 +176,13 @@ function detalle(it, mantener) {
     '<label class="t">Agregar comentario</label><textarea id="nuevoCom" placeholder="Escribe aquí lo que quieras dejar anotado"></textarea><button class="btn gr" data-a="comentar">Guardar comentario</button></div>';
   $('detCu').innerHTML = h; $('det').style.display = 'block'; if (!mantener) $('det').scrollTop = 0;
 }
+function dos(n) { return (n < 10 ? '0' : '') + n; }
+function hoyLocal() { var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+function horaLocal() { var d = new Date(); return dos(d.getHours()) + ':' + dos(d.getMinutes()); }
 function fila(a, b) { return b ? '<dt>' + a + '</dt><dd>' + esc(b) + '</dd>' : ''; }
 function formRecepcion(it) {
-  var h = '<div class="caja"><label class="t" style="margin-top:0">Datos del despacho (opcional)</label><div class="dos"><div><input type="text" id="fFact" placeholder="N° factura o guía" value="' + esc(F.fact) + '"></div><div><input type="number" inputmode="numeric" id="fBultos" placeholder="Bultos" value="' + esc(F.bultos) + '"></div></div>' +
+  var h = '<div class="caja"><label class="t" style="margin-top:0">¿Cuándo llegó?</label><div class="dos"><div><input type="date" id="fFecha" max="' + hoyLocal() + '" value="' + esc(F.fecha) + '"></div><div><input type="time" id="fHora" value="' + esc(F.hora) + '"></div></div>' +
+    '<label class="t">Datos del despacho (opcional)</label><div class="dos"><div><input type="text" id="fFact" placeholder="N° factura o guía" value="' + esc(F.fact) + '"></div><div><input type="number" inputmode="numeric" id="fBultos" placeholder="Bultos" value="' + esc(F.bultos) + '"></div></div>' +
     '<label class="t">Courier o transporte</label><select id="fCourier">' + opciones(D.couriers, F.courier) + '</select></div>';
   if (F.modo !== 'prob') return h + '<div class="caja"><button class="btn" data-a="ok">✔ Llegó todo bien</button><button class="btn sec" data-a="prob">Llegó con diferencias o problemas</button></div>';
   h += '<div class="caja"><label class="t" style="margin-top:0">Cantidad recibida (pedido: ' + esc(it.cant) + ')</label><div class="paso"><button data-a="menos">−</button><input type="number" inputmode="numeric" id="fCant" value="' + esc(F.cantRec) + '"><button data-a="mas">+</button></div>' +
@@ -202,7 +206,7 @@ function hechoRecepcion(it) {
   h += '<button class="btn gr" data-a="anular">↺ Anular esta recepción</button></div>';
   return h;
 }
-function leerForm() { ['fFact', 'fBultos', 'fCourier', 'fCant', 'fObs', 'fUbic'].forEach(function (id) { var e = $(id); if (!e) return; var k = { fFact: 'fact', fBultos: 'bultos', fCourier: 'courier', fCant: 'cantRec', fObs: 'obs', fUbic: 'ubic' }[id]; F[k] = e.value; }); }
+function leerForm() { ['fFecha', 'fHora', 'fFact', 'fBultos', 'fCourier', 'fCant', 'fObs', 'fUbic'].forEach(function (id) { var e = $(id); if (!e) return; var k = { fFecha: 'fecha', fHora: 'hora', fFact: 'fact', fBultos: 'bultos', fCourier: 'courier', fCant: 'cantRec', fObs: 'obs', fUbic: 'ubic' }[id]; F[k] = e.value; }); }
 function confirmar(texto, boton, clase, alSi) {
   $('velHoja').innerHTML = '<p>' + texto + '</p><button class="btn ' + (clase || '') + '" id="siConf">' + boton + '</button><button class="btn gr" id="noConf">Cancelar</button>';
   $('vel').style.display = 'flex';
@@ -211,7 +215,7 @@ function confirmar(texto, boton, clase, alSi) {
 }
 function enviarRecepcion(it, tipo) {
   leerForm();
-  servidor('appRecibir', { id: it.id, tipo: tipo, cantRec: tipo === 'OK' ? '' : F.cantRec, ck: tipo === 'OK' ? null : F.ck, obs: tipo === 'OK' ? '' : F.obs, ubic: tipo === 'OK' ? '' : F.ubic, fact: F.fact, courier: F.courier, bultos: F.bultos }, 'Registrando…', function () { F = null; var x = buscarItem(it.id); if (x) detalle(x); });
+  servidor('appRecibir', { id: it.id, tipo: tipo, cantRec: tipo === 'OK' ? '' : F.cantRec, ck: tipo === 'OK' ? null : F.ck, obs: tipo === 'OK' ? '' : F.obs, ubic: tipo === 'OK' ? '' : F.ubic, fecha: F.fecha, hora: F.hora, fact: F.fact, courier: F.courier, bultos: F.bultos }, 'Registrando…', function () { F = null; var x = buscarItem(it.id); if (x) detalle(x); });
 }
 document.addEventListener('click', function (ev) {
   var t = ev.target.closest('button'); if (!t) return;
@@ -224,7 +228,7 @@ document.addEventListener('click', function (ev) {
   if (a === 'prob') { leerForm(); F.modo = 'prob'; detalle(it, true); }
   else if (a === 'noProb') { leerForm(); F.modo = ''; detalle(it, true); }
   else if (a === 'menos' || a === 'mas') { leerForm(); var n = (Number(F.cantRec) || 0) + (a === 'mas' ? 1 : -1); F.cantRec = Math.max(0, n); if (F.cantRec < Number(it.cant)) F.tipo = F.tipo === 'RECH' ? 'RECH' : 'PARC'; detalle(it, true); }
-  else if (a === 'ok') confirmar('¿Llegaron las <b>' + esc(it.cant) + '</b> unidades de <b>' + nombreProd(it) + '</b>, sin problemas?', 'Sí, recibir conforme', '', function () { enviarRecepcion(it, 'OK'); });
+  else if (a === 'ok') { leerForm(); confirmar('¿Llegaron las <b>' + esc(it.cant) + '</b> unidades de <b>' + nombreProd(it) + '</b>, sin problemas?<br><small style="color:var(--gris)">Llegada: ' + esc(String(F.fecha).split('-').reverse().join('/')) + ' a las ' + esc(F.hora) + '</small>', 'Sí, recibir conforme', '', function () { enviarRecepcion(it, 'OK'); }); }
   else if (a === 'guardarProb') {
     leerForm(); var c = Number(F.cantRec), ped = Number(it.cant) || 0;
     if (F.tipo === 'PARC' && !(c < ped)) { msg('Para "Recibido parcial" la cantidad recibida tiene que ser menor que la pedida (' + ped + ').', true); return; }
