@@ -34,7 +34,9 @@
   .card.atr { border-left-color:var(--rojo); } .card.hoy { border-left-color:#E08A1E; } .card.gris { border-left-color:#B9C4BF; }
   .card .p { font-weight:650; font-size:16px; line-height:1.25; }
   .card .p span { color:var(--verde); }
-  .card .s { color:var(--gris); font-size:13.5px; margin-top:3px; }
+  .card .cl { font-size:14.5px; margin-top:4px; } .card .cl b { color:var(--verde); }
+  .card .s { color:var(--gris); font-size:13.5px; margin-top:2px; }
+  .para { margin-top:8px; font-size:16px; } .para b { color:var(--verde); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .chip { font-size:12.5px; padding:3px 9px; border-radius:20px; background:var(--suave); border:1px solid var(--borde); white-space:nowrap; }
   .chip.r { background:var(--rojoF); border-color:#E9B7B3; color:#7A1712; font-weight:600; } .chip.a { background:var(--amar); border-color:#EBD98C; }
@@ -157,15 +159,15 @@ function tarjeta(it) {
   if (it.destino && it.destino !== 'Por definir') ch.push('<span class="chip">' + esc(it.destino) + '</span>');
   if (it.nc) ch.push('<span class="chip n">' + esc(it.nc) + '</span>');
   if (it.obs) ch.push('<span class="chip">💬</span>');
-  return '<button class="card ' + cls + '" data-id="' + esc(it.id) + '"><div class="p"><span>' + esc(it.cant) + ' ×</span> ' + nombreProd(it) + '</div><div class="s">' + esc(it.prov || 'Sin proveedor') + ' · ' + esc(it.op || 'Sin OP') + (it.cli ? ' · ' + esc(it.cli) : '') + '</div><div class="chips">' + ch.join('') + '</div></button>';
+  return '<button class="card ' + cls + '" data-id="' + esc(it.id) + '"><div class="p"><span>' + esc(it.cant) + ' ×</span> ' + nombreProd(it) + '</div><div class="cl">' + (it.cli ? 'Para <b>' + esc(it.cli) + '</b>' : '<span style="color:var(--gris)">Sin cliente asociado</span>') + '</div><div class="s">' + esc(it.prov || 'Sin proveedor') + ' · ' + esc(it.op || 'Sin OP') + '</div><div class="chips">' + ch.join('') + '</div></button>';
 }
 function opciones(lista, sel) { return '<option value=""></option>' + lista.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
 function cerrar() { abierto = null; F = null; $('det').style.display = 'none'; }
 function detalle(it, mantener) {
   abierto = it.id; $('detTit').textContent = it.id + ' · ' + it.oc;
   if (!mantener || !F || F.id !== it.id) F = { id: it.id, modo: '', cantRec: Number(it.cant) || 0, ck: ['Sí', 'Sí', 'Sí', 'Sí', 'Sí'], tipo: 'OBS', obs: '', fecha: hoyLocal(), hora: horaLocal(), fact: it.fact || '', courier: it.courier || '', bultos: it.bultos || '', ubic: it.ubic || '' };
-  var h = '<div class="caja"><div class="gran"><span>' + esc(it.cant) + ' ×</span> ' + nombreProd(it) + '</div><dl>' +
-    fila('Proveedor', it.prov) + fila('Venta', (it.op || '') + (it.cli ? ' · ' + it.cli : '')) + fila('Destino', it.destino) + fila('Fecha de compra', it.fcompra || '—') +
+  var h = '<div class="caja"><div class="gran"><span>' + esc(it.cant) + ' ×</span> ' + nombreProd(it) + '</div><div class="para">' + (it.cli ? 'Para <b>' + esc(it.cli) + '</b>' : 'Sin cliente asociado') + '</div><dl>' +
+    fila('Cliente', it.cli) + fila('N° OP', it.op) + fila('Proveedor', it.prov) + fila('Destino', it.destino) + fila('Fecha de compra', it.fcompra || '—') +
     fila('Llegada', it.llegada ? it.llegada + (it.alerta && !it.recibida ? ' · ' + it.alerta : '') : 'Sin fecha') + fila('Estado', it.estado) + '</dl></div>';
   if (!it.recibida) {
     if (it.estado === 'Por comprar') h += '<div class="nota">Compras todavía no emite este pedido al proveedor. Si igual llegó a bodega, puedes recibirlo aquí.</div>';
